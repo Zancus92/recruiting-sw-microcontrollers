@@ -1,0 +1,1337 @@
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 1
+
+
+   1              		.cpu cortex-m0plus
+   2              		.arch armv6s-m
+   3              		.fpu softvfp
+   4              		.eabi_attribute 20, 1
+   5              		.eabi_attribute 21, 1
+   6              		.eabi_attribute 23, 3
+   7              		.eabi_attribute 24, 1
+   8              		.eabi_attribute 25, 1
+   9              		.eabi_attribute 26, 1
+  10              		.eabi_attribute 30, 1
+  11              		.eabi_attribute 34, 0
+  12              		.eabi_attribute 18, 4
+  13              		.file	"fsm.c"
+  14              		.text
+  15              	.Ltext0:
+  16              		.cfi_sections	.debug_frame
+  17              		.file 1 "Core/Src/fsm.c"
+  18              		.section	.text.reset_moving_average,"ax",%progbits
+  19              		.align	1
+  20              		.global	reset_moving_average
+  21              		.syntax unified
+  22              		.code	16
+  23              		.thumb_func
+  25              	reset_moving_average:
+  26              	.LFB345:
+   1:Core/Src/fsm.c **** #include "fsm.h"
+   2:Core/Src/fsm.c **** #include "main.h"
+   3:Core/Src/fsm.c **** #include <string.h>
+   4:Core/Src/fsm.c **** #include <stdio.h>
+   5:Core/Src/fsm.c **** #include <stdlib.h>
+   6:Core/Src/fsm.c **** 
+   7:Core/Src/fsm.c **** //buffer e contatori filtro a media mobile
+   8:Core/Src/fsm.c **** #define MOVING_AVG_SIZE 150
+   9:Core/Src/fsm.c **** static uint16_t avg_buffer[MOVING_AVG_SIZE] = {0};
+  10:Core/Src/fsm.c **** static uint32_t avg_sum = 0;
+  11:Core/Src/fsm.c **** static uint16_t avg_index = 0;
+  12:Core/Src/fsm.c **** 
+  13:Core/Src/fsm.c **** static _Bool listening_first_entry = 1;
+  14:Core/Src/fsm.c **** static uint32_t last_action_time = 0;
+  15:Core/Src/fsm.c **** static GPIO_PinState prev_button_state = GPIO_PIN_SET;
+  16:Core/Src/fsm.c **** 
+  17:Core/Src/fsm.c **** // stato fsm
+  18:Core/Src/fsm.c **** static FSM_State_t currentState = STATE_INIT;
+  19:Core/Src/fsm.c **** // stato filtro
+  20:Core/Src/fsm.c **** static volatile FilterMode_t currentFilter = FILTER_RAW;
+  21:Core/Src/fsm.c **** 
+  22:Core/Src/fsm.c **** extern char rx_buffer[];
+  23:Core/Src/fsm.c **** extern _Bool command_ready;
+  24:Core/Src/fsm.c **** extern UART_HandleTypeDef huart2;
+  25:Core/Src/fsm.c **** 
+  26:Core/Src/fsm.c **** extern volatile _Bool hall_digital_state;
+  27:Core/Src/fsm.c **** extern volatile uint16_t adc_dma_buffer[];
+  28:Core/Src/fsm.c **** extern uint16_t hall_analog_value;
+  29:Core/Src/fsm.c **** 
+  30:Core/Src/fsm.c **** //funzione reset filtro media mobile
+  31:Core/Src/fsm.c **** void reset_moving_average() {
+  27              		.loc 1 31 29 view -0
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 2
+
+
+  28              		.cfi_startproc
+  29              		@ args = 0, pretend = 0, frame = 0
+  30              		@ frame_needed = 0, uses_anonymous_args = 0
+  31 0000 10B5     		push	{r4, lr}
+  32              		.cfi_def_cfa_offset 8
+  33              		.cfi_offset 4, -8
+  34              		.cfi_offset 14, -4
+  32:Core/Src/fsm.c ****     memset(avg_buffer, 0, sizeof(avg_buffer));
+  35              		.loc 1 32 5 view .LVU1
+  36 0002 0648     		ldr	r0, .L2
+  37 0004 9622     		movs	r2, #150
+  38 0006 5200     		lsls	r2, r2, #1
+  39 0008 0021     		movs	r1, #0
+  40 000a FFF7FEFF 		bl	memset
+  41              	.LVL0:
+  33:Core/Src/fsm.c ****     avg_sum = 0;
+  42              		.loc 1 33 5 view .LVU2
+  43              		.loc 1 33 13 is_stmt 0 view .LVU3
+  44 000e 044B     		ldr	r3, .L2+4
+  45 0010 0022     		movs	r2, #0
+  46 0012 1A60     		str	r2, [r3]
+  34:Core/Src/fsm.c ****     avg_index = 0;
+  47              		.loc 1 34 5 is_stmt 1 view .LVU4
+  48              		.loc 1 34 15 is_stmt 0 view .LVU5
+  49 0014 034B     		ldr	r3, .L2+8
+  50 0016 1A80     		strh	r2, [r3]
+  35:Core/Src/fsm.c **** }
+  51              		.loc 1 35 1 view .LVU6
+  52              		@ sp needed
+  53 0018 10BD     		pop	{r4, pc}
+  54              	.L3:
+  55 001a C046     		.align	2
+  56              	.L2:
+  57 001c 00000000 		.word	avg_buffer
+  58 0020 00000000 		.word	avg_sum
+  59 0024 00000000 		.word	avg_index
+  60              		.cfi_endproc
+  61              	.LFE345:
+  63              		.section	.rodata.CLI_Process.str1.4,"aMS",%progbits,1
+  64              		.align	2
+  65              	.LC4:
+  66 0000 72617700 		.ascii	"raw\000"
+  67              		.align	2
+  68              	.LC8:
+  69 0004 2D3E2046 		.ascii	"-> Filtro RAW attivato\015\012\000"
+  69      696C7472 
+  69      6F205241 
+  69      57206174 
+  69      74697661 
+  70 001d 000000   		.align	2
+  71              	.LC11:
+  72 0020 6D6F7669 		.ascii	"moving average\000"
+  72      6E672061 
+  72      76657261 
+  72      676500
+  73 002f 00       		.align	2
+  74              	.LC13:
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 3
+
+
+  75 0030 2D3E2046 		.ascii	"-> Filtro MEDIA MOBILE attivato\015\012\000"
+  75      696C7472 
+  75      6F204D45 
+  75      44494120 
+  75      4D4F4249 
+  76 0052 0000     		.align	2
+  77              	.LC15:
+  78 0054 72616E64 		.ascii	"random noise\000"
+  78      6F6D206E 
+  78      6F697365 
+  78      00
+  79 0061 000000   		.align	2
+  80              	.LC17:
+  81 0064 2D3E2041 		.ascii	"-> Aggiungo RUMORE casuale\015\012\000"
+  81      67676975 
+  81      6E676F20 
+  81      52554D4F 
+  81      52452063 
+  82 0081 000000   		.align	2
+  83              	.LC19:
+  84 0084 2D3E2043 		.ascii	"-> Comando non valido\015\012\000"
+  84      6F6D616E 
+  84      646F206E 
+  84      6F6E2076 
+  84      616C6964 
+  85              		.section	.text.CLI_Process,"ax",%progbits
+  86              		.align	1
+  87              		.global	CLI_Process
+  88              		.syntax unified
+  89              		.code	16
+  90              		.thumb_func
+  92              	CLI_Process:
+  93              	.LFB346:
+  36:Core/Src/fsm.c **** 
+  37:Core/Src/fsm.c **** // In fsm.c
+  38:Core/Src/fsm.c **** void CLI_Process(void)
+  39:Core/Src/fsm.c **** {
+  94              		.loc 1 39 1 is_stmt 1 view -0
+  95              		.cfi_startproc
+  96              		@ args = 0, pretend = 0, frame = 0
+  97              		@ frame_needed = 0, uses_anonymous_args = 0
+  98 0000 10B5     		push	{r4, lr}
+  99              		.cfi_def_cfa_offset 8
+ 100              		.cfi_offset 4, -8
+ 101              		.cfi_offset 14, -4
+  40:Core/Src/fsm.c ****   if (command_ready)
+ 102              		.loc 1 40 3 view .LVU8
+ 103              		.loc 1 40 7 is_stmt 0 view .LVU9
+ 104 0002 224B     		ldr	r3, .L12
+ 105 0004 1B78     		ldrb	r3, [r3]
+ 106              		.loc 1 40 6 view .LVU10
+ 107 0006 002B     		cmp	r3, #0
+ 108 0008 2CD0     		beq	.L4
+  41:Core/Src/fsm.c ****   {
+  42:Core/Src/fsm.c ****     if (strcmp(rx_buffer, "raw") == 0)
+ 109              		.loc 1 42 5 is_stmt 1 view .LVU11
+ 110              		.loc 1 42 9 is_stmt 0 view .LVU12
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 4
+
+
+ 111 000a 2149     		ldr	r1, .L12+4
+ 112 000c 2148     		ldr	r0, .L12+8
+ 113 000e FFF7FEFF 		bl	strcmp
+ 114              	.LVL1:
+ 115              		.loc 1 42 8 discriminator 1 view .LVU13
+ 116 0012 0028     		cmp	r0, #0
+ 117 0014 15D0     		beq	.L10
+  43:Core/Src/fsm.c ****     {
+  44:Core/Src/fsm.c ****       currentFilter = FILTER_RAW; // <-- AGGIUNGI QUESTA ASSEGNAZIONE
+  45:Core/Src/fsm.c ****       HAL_UART_Transmit(&huart2, (uint8_t*)"-> Filtro RAW attivato\r\n", 24, 100);
+  46:Core/Src/fsm.c ****     }
+  47:Core/Src/fsm.c ****     else if (strcmp(rx_buffer, "moving average") == 0)
+ 118              		.loc 1 47 10 is_stmt 1 view .LVU14
+ 119              		.loc 1 47 14 is_stmt 0 view .LVU15
+ 120 0016 2049     		ldr	r1, .L12+12
+ 121 0018 1E48     		ldr	r0, .L12+8
+ 122 001a FFF7FEFF 		bl	strcmp
+ 123              	.LVL2:
+ 124              		.loc 1 47 13 discriminator 1 view .LVU16
+ 125 001e 0028     		cmp	r0, #0
+ 126 0020 21D0     		beq	.L11
+  48:Core/Src/fsm.c ****     {
+  49:Core/Src/fsm.c ****       currentFilter = FILTER_MOVING_AVERAGE; // <-- AGGIUNGI QUESTA ASSEGNAZIONE
+  50:Core/Src/fsm.c ****       reset_moving_average(); // <-- Metti il reset qui, dopo aver impostato il filtro
+  51:Core/Src/fsm.c ****       HAL_UART_Transmit(&huart2, (uint8_t*)"-> Filtro MEDIA MOBILE attivato\r\n", 32, 100);
+  52:Core/Src/fsm.c ****     }
+  53:Core/Src/fsm.c ****     else if (strcmp(rx_buffer, "random noise") == 0)
+ 127              		.loc 1 53 10 is_stmt 1 view .LVU17
+ 128              		.loc 1 53 14 is_stmt 0 view .LVU18
+ 129 0022 1E49     		ldr	r1, .L12+16
+ 130 0024 1B48     		ldr	r0, .L12+8
+ 131 0026 FFF7FEFF 		bl	strcmp
+ 132              	.LVL3:
+ 133              		.loc 1 53 13 discriminator 1 view .LVU19
+ 134 002a 0028     		cmp	r0, #0
+ 135 002c 27D1     		bne	.L9
+  54:Core/Src/fsm.c ****     {
+  55:Core/Src/fsm.c ****       currentFilter = FILTER_RANDOM_NOISE; // <-- AGGIUNGI QUESTA ASSEGNAZIONE
+ 136              		.loc 1 55 7 is_stmt 1 view .LVU20
+ 137              		.loc 1 55 21 is_stmt 0 view .LVU21
+ 138 002e 1C4B     		ldr	r3, .L12+20
+ 139 0030 0222     		movs	r2, #2
+ 140 0032 1A70     		strb	r2, [r3]
+  56:Core/Src/fsm.c ****       HAL_UART_Transmit(&huart2, (uint8_t*)"-> Aggiungo RUMORE casuale\r\n", 28, 100);
+ 141              		.loc 1 56 7 is_stmt 1 view .LVU22
+ 142 0034 1B49     		ldr	r1, .L12+24
+ 143 0036 1C48     		ldr	r0, .L12+28
+ 144 0038 6423     		movs	r3, #100
+ 145 003a 1A32     		adds	r2, r2, #26
+ 146 003c FFF7FEFF 		bl	HAL_UART_Transmit
+ 147              	.LVL4:
+ 148 0040 08E0     		b	.L7
+ 149              	.L10:
+  44:Core/Src/fsm.c ****       HAL_UART_Transmit(&huart2, (uint8_t*)"-> Filtro RAW attivato\r\n", 24, 100);
+ 150              		.loc 1 44 7 view .LVU23
+  44:Core/Src/fsm.c ****       HAL_UART_Transmit(&huart2, (uint8_t*)"-> Filtro RAW attivato\r\n", 24, 100);
+ 151              		.loc 1 44 21 is_stmt 0 view .LVU24
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 5
+
+
+ 152 0042 174B     		ldr	r3, .L12+20
+ 153 0044 0022     		movs	r2, #0
+ 154 0046 1A70     		strb	r2, [r3]
+  45:Core/Src/fsm.c ****     }
+ 155              		.loc 1 45 7 is_stmt 1 view .LVU25
+ 156 0048 1849     		ldr	r1, .L12+32
+ 157 004a 1748     		ldr	r0, .L12+28
+ 158 004c 6423     		movs	r3, #100
+ 159 004e 1832     		adds	r2, r2, #24
+ 160 0050 FFF7FEFF 		bl	HAL_UART_Transmit
+ 161              	.LVL5:
+ 162              	.L7:
+  57:Core/Src/fsm.c ****     }
+  58:Core/Src/fsm.c ****     else
+  59:Core/Src/fsm.c ****     {
+  60:Core/Src/fsm.c ****       HAL_UART_Transmit(&huart2, (uint8_t*)"-> Comando non valido\r\n", 22, 100);
+  61:Core/Src/fsm.c ****     }
+  62:Core/Src/fsm.c **** 
+  63:Core/Src/fsm.c ****     command_ready = 0;
+ 163              		.loc 1 63 5 view .LVU26
+ 164              		.loc 1 63 19 is_stmt 0 view .LVU27
+ 165 0054 0D4B     		ldr	r3, .L12
+ 166 0056 0022     		movs	r2, #0
+ 167 0058 1A70     		strb	r2, [r3]
+  64:Core/Src/fsm.c ****     memset(rx_buffer, 0, RX_BUFFER_SIZE);
+ 168              		.loc 1 64 5 is_stmt 1 view .LVU28
+ 169 005a 0E48     		ldr	r0, .L12+8
+ 170 005c 3232     		adds	r2, r2, #50
+ 171 005e 0021     		movs	r1, #0
+ 172 0060 FFF7FEFF 		bl	memset
+ 173              	.LVL6:
+ 174              	.L4:
+  65:Core/Src/fsm.c ****   }
+  66:Core/Src/fsm.c **** }
+ 175              		.loc 1 66 1 is_stmt 0 view .LVU29
+ 176              		@ sp needed
+ 177 0064 10BD     		pop	{r4, pc}
+ 178              	.L11:
+  49:Core/Src/fsm.c ****       reset_moving_average(); // <-- Metti il reset qui, dopo aver impostato il filtro
+ 179              		.loc 1 49 7 is_stmt 1 view .LVU30
+  49:Core/Src/fsm.c ****       reset_moving_average(); // <-- Metti il reset qui, dopo aver impostato il filtro
+ 180              		.loc 1 49 21 is_stmt 0 view .LVU31
+ 181 0066 0E4B     		ldr	r3, .L12+20
+ 182 0068 0122     		movs	r2, #1
+ 183 006a 1A70     		strb	r2, [r3]
+  50:Core/Src/fsm.c ****       HAL_UART_Transmit(&huart2, (uint8_t*)"-> Filtro MEDIA MOBILE attivato\r\n", 32, 100);
+ 184              		.loc 1 50 7 is_stmt 1 view .LVU32
+ 185 006c FFF7FEFF 		bl	reset_moving_average
+ 186              	.LVL7:
+  51:Core/Src/fsm.c ****     }
+ 187              		.loc 1 51 7 view .LVU33
+ 188 0070 0F49     		ldr	r1, .L12+36
+ 189 0072 0D48     		ldr	r0, .L12+28
+ 190 0074 6423     		movs	r3, #100
+ 191 0076 2022     		movs	r2, #32
+ 192 0078 FFF7FEFF 		bl	HAL_UART_Transmit
+ 193              	.LVL8:
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 6
+
+
+ 194 007c EAE7     		b	.L7
+ 195              	.L9:
+  60:Core/Src/fsm.c ****     }
+ 196              		.loc 1 60 7 view .LVU34
+ 197 007e 0D49     		ldr	r1, .L12+40
+ 198 0080 0948     		ldr	r0, .L12+28
+ 199 0082 6423     		movs	r3, #100
+ 200 0084 1622     		movs	r2, #22
+ 201 0086 FFF7FEFF 		bl	HAL_UART_Transmit
+ 202              	.LVL9:
+ 203 008a E3E7     		b	.L7
+ 204              	.L13:
+ 205              		.align	2
+ 206              	.L12:
+ 207 008c 00000000 		.word	command_ready
+ 208 0090 00000000 		.word	.LC4
+ 209 0094 00000000 		.word	rx_buffer
+ 210 0098 20000000 		.word	.LC11
+ 211 009c 54000000 		.word	.LC15
+ 212 00a0 00000000 		.word	currentFilter
+ 213 00a4 64000000 		.word	.LC17
+ 214 00a8 00000000 		.word	huart2
+ 215 00ac 04000000 		.word	.LC8
+ 216 00b0 30000000 		.word	.LC13
+ 217 00b4 84000000 		.word	.LC19
+ 218              		.cfi_endproc
+ 219              	.LFE346:
+ 221              		.section	.rodata.FSM_Run.str1.4,"aMS",%progbits,1
+ 222              		.align	2
+ 223              	.LC21:
+ 224 0000 00       		.ascii	"\000"
+ 225 0001 000000   		.align	2
+ 226              	.LC23:
+ 227 0004 52415700 		.ascii	"RAW\000"
+ 228              		.align	2
+ 229              	.LC25:
+ 230 0008 41564700 		.ascii	"AVG\000"
+ 231              		.align	2
+ 232              	.LC27:
+ 233 000c 4E4F4953 		.ascii	"NOISE\000"
+ 233      4500
+ 234 0012 0000     		.align	2
+ 235              	.LC33:
+ 236 0014 456E7472 		.ascii	"Entro in Listening: Avvio ADC...\015\012\000"
+ 236      6F20696E 
+ 236      204C6973 
+ 236      74656E69 
+ 236      6E673A20 
+ 237 0037 00       		.align	2
+ 238              	.LC40:
+ 239 0038 44454255 		.ascii	"DEBUG: Filtro Letto = %d\015\012\000"
+ 239      473A2046 
+ 239      696C7472 
+ 239      6F204C65 
+ 239      74746F20 
+ 240 0053 00       		.align	2
+ 241              	.LC45:
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 7
+
+
+ 242 0054 5B25735D 		.ascii	"[%s] %d,%d\015\012\000"
+ 242      2025642C 
+ 242      25640D0A 
+ 242      00
+ 243 0061 000000   		.align	2
+ 244              	.LC47:
+ 245 0064 4573636F 		.ascii	"Esco da Listening: Fermo ADC...\015\012\000"
+ 245      20646120 
+ 245      4C697374 
+ 245      656E696E 
+ 245      673A2046 
+ 246              		.section	.text.FSM_Run,"ax",%progbits
+ 247              		.align	1
+ 248              		.global	FSM_Run
+ 249              		.syntax unified
+ 250              		.code	16
+ 251              		.thumb_func
+ 253              	FSM_Run:
+ 254              	.LFB347:
+  67:Core/Src/fsm.c **** 
+  68:Core/Src/fsm.c **** void FSM_Run(void) {
+ 255              		.loc 1 68 20 view -0
+ 256              		.cfi_startproc
+ 257              		@ args = 0, pretend = 0, frame = 104
+ 258              		@ frame_needed = 0, uses_anonymous_args = 0
+ 259 0000 F0B5     		push	{r4, r5, r6, r7, lr}
+ 260              		.cfi_def_cfa_offset 20
+ 261              		.cfi_offset 4, -20
+ 262              		.cfi_offset 5, -16
+ 263              		.cfi_offset 6, -12
+ 264              		.cfi_offset 7, -8
+ 265              		.cfi_offset 14, -4
+ 266 0002 CE46     		mov	lr, r9
+ 267 0004 4746     		mov	r7, r8
+ 268 0006 80B5     		push	{r7, lr}
+ 269              		.cfi_def_cfa_offset 28
+ 270              		.cfi_offset 8, -28
+ 271              		.cfi_offset 9, -24
+ 272 0008 9DB0     		sub	sp, sp, #116
+ 273              		.cfi_def_cfa_offset 144
+  69:Core/Src/fsm.c ****     
+  70:Core/Src/fsm.c ****     char buffer[100];
+ 274              		.loc 1 70 5 view .LVU36
+  71:Core/Src/fsm.c ****     _Bool software_digital_state = 0;
+ 275              		.loc 1 71 5 view .LVU37
+ 276              	.LVL10:
+  72:Core/Src/fsm.c **** 
+  73:Core/Src/fsm.c ****     uint32_t current_time = HAL_GetTick(); // ora attuale in ms
+ 277              		.loc 1 73 5 view .LVU38
+ 278              		.loc 1 73 29 is_stmt 0 view .LVU39
+ 279 000a FFF7FEFF 		bl	HAL_GetTick
+ 280              	.LVL11:
+ 281 000e 0500     		movs	r5, r0
+ 282              	.LVL12:
+  74:Core/Src/fsm.c ****     _Bool button_pressed_event = 0;        //flag pulsante premuto
+ 283              		.loc 1 74 5 is_stmt 1 view .LVU40
+  75:Core/Src/fsm.c **** 
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 8
+
+
+  76:Core/Src/fsm.c ****     // stato pulsante
+  77:Core/Src/fsm.c ****     GPIO_PinState current_button_state = HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin);
+ 284              		.loc 1 77 5 view .LVU41
+ 285              		.loc 1 77 42 is_stmt 0 view .LVU42
+ 286 0010 8021     		movs	r1, #128
+ 287 0012 8901     		lsls	r1, r1, #6
+ 288 0014 8B48     		ldr	r0, .L41
+ 289              	.LVL13:
+ 290              		.loc 1 77 42 view .LVU43
+ 291 0016 FFF7FEFF 		bl	HAL_GPIO_ReadPin
+ 292              	.LVL14:
+ 293 001a 041E     		subs	r4, r0, #0
+ 294              	.LVL15:
+  78:Core/Src/fsm.c **** 
+  79:Core/Src/fsm.c ****     // check evento:
+  80:Core/Src/fsm.c ****     // pulsante premuto = reset
+  81:Core/Src/fsm.c ****     if (current_button_state == GPIO_PIN_RESET && prev_button_state == GPIO_PIN_SET) {
+ 295              		.loc 1 81 5 is_stmt 1 view .LVU44
+ 296              		.loc 1 81 8 is_stmt 0 view .LVU45
+ 297 001c 0AD1     		bne	.L31
+ 298              		.loc 1 81 69 discriminator 1 view .LVU46
+ 299 001e 8A4B     		ldr	r3, .L41+4
+ 300 0020 1B78     		ldrb	r3, [r3]
+ 301              		.loc 1 81 48 discriminator 1 view .LVU47
+ 302 0022 012B     		cmp	r3, #1
+ 303 0024 01D0     		beq	.L38
+  74:Core/Src/fsm.c **** 
+ 304              		.loc 1 74 11 view .LVU48
+ 305 0026 0026     		movs	r6, #0
+ 306 0028 05E0     		b	.L15
+ 307              	.L38:
+  82:Core/Src/fsm.c ****         button_pressed_event = 1;
+ 308              		.loc 1 82 9 is_stmt 1 view .LVU49
+ 309              	.LVL16:
+  83:Core/Src/fsm.c ****         HAL_Delay(50); // delay per debounce
+ 310              		.loc 1 83 9 view .LVU50
+ 311 002a 3220     		movs	r0, #50
+ 312              	.LVL17:
+ 313              		.loc 1 83 9 is_stmt 0 view .LVU51
+ 314 002c FFF7FEFF 		bl	HAL_Delay
+ 315              	.LVL18:
+  82:Core/Src/fsm.c ****         button_pressed_event = 1;
+ 316              		.loc 1 82 30 view .LVU52
+ 317 0030 0126     		movs	r6, #1
+ 318 0032 00E0     		b	.L15
+ 319              	.LVL19:
+ 320              	.L31:
+  74:Core/Src/fsm.c **** 
+ 321              		.loc 1 74 11 view .LVU53
+ 322 0034 0026     		movs	r6, #0
+ 323              	.LVL20:
+ 324              	.L15:
+  84:Core/Src/fsm.c ****     }
+  85:Core/Src/fsm.c ****     //salva stato per prossimo ciclo
+  86:Core/Src/fsm.c ****     prev_button_state = current_button_state;
+ 325              		.loc 1 86 5 is_stmt 1 view .LVU54
+ 326              		.loc 1 86 23 is_stmt 0 view .LVU55
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 9
+
+
+ 327 0036 844B     		ldr	r3, .L41+4
+ 328 0038 1C70     		strb	r4, [r3]
+  87:Core/Src/fsm.c ****     // ---------------------------------------------------
+  88:Core/Src/fsm.c **** 
+  89:Core/Src/fsm.c ****     switch (currentState) {
+ 329              		.loc 1 89 5 is_stmt 1 view .LVU56
+ 330 003a 844B     		ldr	r3, .L41+8
+ 331 003c 1B78     		ldrb	r3, [r3]
+ 332 003e 022B     		cmp	r3, #2
+ 333 0040 34D0     		beq	.L16
+ 334 0042 13D8     		bhi	.L17
+ 335 0044 002B     		cmp	r3, #0
+ 336 0046 25D0     		beq	.L18
+ 337 0048 012B     		cmp	r3, #1
+ 338 004a 2AD1     		bne	.L14
+  90:Core/Src/fsm.c ****         case STATE_INIT:
+  91:Core/Src/fsm.c ****             srand(HAL_GetTick());
+  92:Core/Src/fsm.c ****             currentState = STATE_WAIT_REQUEST;
+  93:Core/Src/fsm.c ****             break;
+  94:Core/Src/fsm.c **** 
+  95:Core/Src/fsm.c ****         case STATE_WAIT_REQUEST:
+  96:Core/Src/fsm.c ****             HAL_GPIO_WritePin(LD4_GPIO_Port, LD4_Pin, GPIO_PIN_RESET);
+ 339              		.loc 1 96 13 view .LVU57
+ 340 004c A020     		movs	r0, #160
+ 341 004e 0022     		movs	r2, #0
+ 342 0050 2021     		movs	r1, #32
+ 343 0052 C005     		lsls	r0, r0, #23
+ 344 0054 FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 345              	.LVL21:
+  97:Core/Src/fsm.c ****             CLI_Process();
+ 346              		.loc 1 97 13 view .LVU58
+ 347 0058 FFF7FEFF 		bl	CLI_Process
+ 348              	.LVL22:
+  98:Core/Src/fsm.c **** 
+  99:Core/Src/fsm.c ****             if (button_pressed_event) {
+ 349              		.loc 1 99 13 view .LVU59
+ 350              		.loc 1 99 16 is_stmt 0 view .LVU60
+ 351 005c 002E     		cmp	r6, #0
+ 352 005e 20D0     		beq	.L14
+ 100:Core/Src/fsm.c ****                 currentState = STATE_LISTENING;
+ 353              		.loc 1 100 17 is_stmt 1 view .LVU61
+ 354              		.loc 1 100 30 is_stmt 0 view .LVU62
+ 355 0060 7A4B     		ldr	r3, .L41+8
+ 356 0062 0222     		movs	r2, #2
+ 357 0064 1A70     		strb	r2, [r3]
+ 101:Core/Src/fsm.c ****                 last_action_time = current_time; //timer reset per nuovo stato
+ 358              		.loc 1 101 17 is_stmt 1 view .LVU63
+ 359              		.loc 1 101 34 is_stmt 0 view .LVU64
+ 360 0066 7A4B     		ldr	r3, .L41+12
+ 361 0068 1D60     		str	r5, [r3]
+ 362 006a 1AE0     		b	.L14
+ 363              	.L17:
+  89:Core/Src/fsm.c ****         case STATE_INIT:
+ 364              		.loc 1 89 5 view .LVU65
+ 365 006c 032B     		cmp	r3, #3
+ 366 006e 18D1     		bne	.L14
+ 102:Core/Src/fsm.c ****             }
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 10
+
+
+ 103:Core/Src/fsm.c ****             break;
+ 104:Core/Src/fsm.c **** 
+ 105:Core/Src/fsm.c ****         case STATE_LISTENING:
+ 106:Core/Src/fsm.c ****             if (listening_first_entry) {
+ 107:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)"Entro in Listening: Avvio ADC...\r\n", 32, 10
+ 108:Core/Src/fsm.c ****                 HAL_ADC_Start_DMA(&hadc1, (uint32_t*)adc_dma_buffer, ADC_BUFFER_SIZE);
+ 109:Core/Src/fsm.c ****                 listening_first_entry = 0;
+ 110:Core/Src/fsm.c ****             }
+ 111:Core/Src/fsm.c ****           
+ 112:Core/Src/fsm.c ****             HAL_GPIO_WritePin(LD4_GPIO_Port, LD4_Pin, GPIO_PIN_SET);
+ 113:Core/Src/fsm.c ****           
+ 114:Core/Src/fsm.c ****             // Logica di invio dati NON BLOCCANTE (es. ogni 50ms)
+ 115:Core/Src/fsm.c ****             if (current_time - last_action_time >= 50) {
+ 116:Core/Src/fsm.c ****             
+ 117:Core/Src/fsm.c ****                 // --- CALCOLO VALORE GREZZO ADC (RIABILITATO) ---
+ 118:Core/Src/fsm.c ****                 uint32_t adc_sum = 0;
+ 119:Core/Src/fsm.c ****                 for (int i = 0; i < ADC_BUFFER_SIZE; i++) {
+ 120:Core/Src/fsm.c ****                     adc_sum += adc_dma_buffer[i];
+ 121:Core/Src/fsm.c ****                 }
+ 122:Core/Src/fsm.c ****                 // Nota: hall_analog_value ora contiene il valore GREZZO istantaneo
+ 123:Core/Src/fsm.c ****                 hall_analog_value = adc_sum / ADC_BUFFER_SIZE;
+ 124:Core/Src/fsm.c ****                 // ---------------------------------------------
+ 125:Core/Src/fsm.c ****               
+ 126:Core/Src/fsm.c ****                 // --- CALCOLO STATO DIGITALE SOFTWARE (RIABILITATO) ---
+ 127:Core/Src/fsm.c ****                 if (hall_analog_value > 3000 || hall_analog_value < 1000) {
+ 128:Core/Src/fsm.c ****                     software_digital_state = 1;
+ 129:Core/Src/fsm.c ****                 } else {
+ 130:Core/Src/fsm.c ****                     software_digital_state = 0;
+ 131:Core/Src/fsm.c ****                 }
+ 132:Core/Src/fsm.c ****                 // ----------------------------------------------------
+ 133:Core/Src/fsm.c ****               
+ 134:Core/Src/fsm.c ****                 // Leggi il filtro selezionato (come prima)
+ 135:Core/Src/fsm.c ****                 volatile FilterMode_t filter_to_use = currentFilter;
+ 136:Core/Src/fsm.c ****               
+ 137:Core/Src/fsm.c ****                 // --- DEBUG (Lo lasciamo per ora) ---
+ 138:Core/Src/fsm.c ****                 sprintf(buffer, "DEBUG: Filtro Letto = %d\r\n", filter_to_use);
+ 139:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 100);
+ 140:Core/Src/fsm.c ****                 // -----------------------------------
+ 141:Core/Src/fsm.c ****               
+ 142:Core/Src/fsm.c ****                 uint16_t final_analog_value = 0; // Valore da inviare dopo il filtro
+ 143:Core/Src/fsm.c ****                 const char* filter_name = "";
+ 144:Core/Src/fsm.c ****               
+ 145:Core/Src/fsm.c ****                 // --- APPLICA IL FILTRO SELEZIONATO (CORRETTO) ---
+ 146:Core/Src/fsm.c ****                 switch (filter_to_use) {
+ 147:Core/Src/fsm.c ****                     case FILTER_RAW:
+ 148:Core/Src/fsm.c ****                         final_analog_value = hall_analog_value; // Usa il valore grezzo
+ 149:Core/Src/fsm.c ****                         filter_name = "RAW";
+ 150:Core/Src/fsm.c ****                         break;
+ 151:Core/Src/fsm.c ****                 
+ 152:Core/Src/fsm.c ****                     case FILTER_MOVING_AVERAGE:
+ 153:Core/Src/fsm.c ****                         // Logica del filtro media mobile (usa hall_analog_value)
+ 154:Core/Src/fsm.c ****                         avg_sum -= avg_buffer[avg_index];
+ 155:Core/Src/fsm.c ****                         avg_buffer[avg_index] = hall_analog_value;
+ 156:Core/Src/fsm.c ****                         avg_sum += hall_analog_value;
+ 157:Core/Src/fsm.c ****                         final_analog_value = avg_sum / MOVING_AVG_SIZE;
+ 158:Core/Src/fsm.c ****                         avg_index = (avg_index + 1) % MOVING_AVG_SIZE;
+ 159:Core/Src/fsm.c ****                         filter_name = "AVG";
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 11
+
+
+ 160:Core/Src/fsm.c ****                         break;
+ 161:Core/Src/fsm.c ****                 
+ 162:Core/Src/fsm.c ****                     case FILTER_RANDOM_NOISE:
+ 163:Core/Src/fsm.c ****                         // Logica del rumore (usa hall_analog_value)
+ 164:Core/Src/fsm.c ****                         int16_t noise = (rand() % 201) - 100;
+ 165:Core/Src/fsm.c ****                         if ((int32_t)hall_analog_value + noise > 4095) { final_analog_value = 4095;
+ 166:Core/Src/fsm.c ****                         else if ((int32_t)hall_analog_value + noise < 0) { final_analog_value = 0; 
+ 167:Core/Src/fsm.c ****                         else { final_analog_value = hall_analog_value + noise; }
+ 168:Core/Src/fsm.c ****                         filter_name = "NOISE";
+ 169:Core/Src/fsm.c ****                         break;
+ 170:Core/Src/fsm.c ****                 }
+ 171:Core/Src/fsm.c ****                 // ------------------------------------------------
+ 172:Core/Src/fsm.c ****               
+ 173:Core/Src/fsm.c ****                 // Invia i dati (ora con il valore analogico calcolato)
+ 174:Core/Src/fsm.c ****                 sprintf(buffer, "[%s] %d,%d\r\n", filter_name, final_analog_value, software_digital
+ 175:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 100);
+ 176:Core/Src/fsm.c ****               
+ 177:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer dell'invio
+ 178:Core/Src/fsm.c ****             }
+ 179:Core/Src/fsm.c ****           
+ 180:Core/Src/fsm.c ****             // Transizione a PAUSE (come prima)
+ 181:Core/Src/fsm.c ****             if (button_pressed_event) {
+ 182:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)"Esco da Listening: Fermo ADC...\r\n", 32, 100
+ 183:Core/Src/fsm.c ****                 HAL_ADC_Stop_DMA(&hadc1);
+ 184:Core/Src/fsm.c ****                 listening_first_entry = 1;
+ 185:Core/Src/fsm.c ****                 currentState = STATE_PAUSE;
+ 186:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer per il nuovo stato
+ 187:Core/Src/fsm.c ****             }
+ 188:Core/Src/fsm.c ****             break;
+ 189:Core/Src/fsm.c **** 
+ 190:Core/Src/fsm.c **** 
+ 191:Core/Src/fsm.c ****         case STATE_PAUSE:
+ 192:Core/Src/fsm.c ****             CLI_Process(); // La CLI ora funziona anche qui
+ 367              		.loc 1 192 13 is_stmt 1 view .LVU66
+ 368 0070 FFF7FEFF 		bl	CLI_Process
+ 369              	.LVL23:
+ 193:Core/Src/fsm.c **** 
+ 194:Core/Src/fsm.c ****             // --- Logica di lampeggio NON BLOCCANTE ---
+ 195:Core/Src/fsm.c ****             // Controlla se sono passati 1000ms (1 secondo)
+ 196:Core/Src/fsm.c ****             if (current_time - last_action_time >= 1000) {
+ 370              		.loc 1 196 13 view .LVU67
+ 371              		.loc 1 196 30 is_stmt 0 view .LVU68
+ 372 0074 764B     		ldr	r3, .L41+12
+ 373 0076 1B68     		ldr	r3, [r3]
+ 374 0078 EB1A     		subs	r3, r5, r3
+ 375              		.loc 1 196 16 view .LVU69
+ 376 007a FA22     		movs	r2, #250
+ 377 007c 9200     		lsls	r2, r2, #2
+ 378 007e 9342     		cmp	r3, r2
+ 379 0080 00D3     		bcc	.LCB268
+ 380 0082 D7E0     		b	.L39	@long jump
+ 381              	.LCB268:
+ 382              	.L30:
+ 197:Core/Src/fsm.c ****                 HAL_GPIO_TogglePin(LD4_GPIO_Port, LD4_Pin);
+ 198:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer
+ 199:Core/Src/fsm.c ****             }
+ 200:Core/Src/fsm.c **** 
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 12
+
+
+ 201:Core/Src/fsm.c ****             // Reagisci solo all'EVENTO per cambiare stato
+ 202:Core/Src/fsm.c ****             if (button_pressed_event) {
+ 383              		.loc 1 202 13 is_stmt 1 view .LVU70
+ 384              		.loc 1 202 16 is_stmt 0 view .LVU71
+ 385 0084 002E     		cmp	r6, #0
+ 386 0086 0CD0     		beq	.L14
+ 203:Core/Src/fsm.c ****                 currentState = STATE_LISTENING;
+ 387              		.loc 1 203 17 is_stmt 1 view .LVU72
+ 388              		.loc 1 203 30 is_stmt 0 view .LVU73
+ 389 0088 704B     		ldr	r3, .L41+8
+ 390 008a 0222     		movs	r2, #2
+ 391 008c 1A70     		strb	r2, [r3]
+ 204:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer
+ 392              		.loc 1 204 17 is_stmt 1 view .LVU74
+ 393              		.loc 1 204 34 is_stmt 0 view .LVU75
+ 394 008e 704B     		ldr	r3, .L41+12
+ 395 0090 1D60     		str	r5, [r3]
+ 205:Core/Src/fsm.c ****             }
+ 206:Core/Src/fsm.c ****             break;
+ 207:Core/Src/fsm.c **** 
+ 208:Core/Src/fsm.c ****         // ... (altri stati) ...
+ 209:Core/Src/fsm.c ****     }
+ 210:Core/Src/fsm.c **** }...
+ 396              		.loc 1 210 1 view .LVU76
+ 397 0092 06E0     		b	.L14
+ 398              	.L18:
+  91:Core/Src/fsm.c ****             srand(HAL_GetTick());
+ 399              		.loc 1 91 13 is_stmt 1 view .LVU77
+  91:Core/Src/fsm.c ****             srand(HAL_GetTick());
+ 400              		.loc 1 91 19 is_stmt 0 view .LVU78
+ 401 0094 FFF7FEFF 		bl	HAL_GetTick
+ 402              	.LVL24:
+  91:Core/Src/fsm.c ****             srand(HAL_GetTick());
+ 403              		.loc 1 91 13 discriminator 1 view .LVU79
+ 404 0098 FFF7FEFF 		bl	srand
+ 405              	.LVL25:
+  92:Core/Src/fsm.c ****             currentState = STATE_WAIT_REQUEST;
+ 406              		.loc 1 92 13 is_stmt 1 view .LVU80
+  92:Core/Src/fsm.c ****             currentState = STATE_WAIT_REQUEST;
+ 407              		.loc 1 92 26 is_stmt 0 view .LVU81
+ 408 009c 6B4B     		ldr	r3, .L41+8
+ 409 009e 0122     		movs	r2, #1
+ 410 00a0 1A70     		strb	r2, [r3]
+  93:Core/Src/fsm.c ****             break;
+ 411              		.loc 1 93 13 is_stmt 1 view .LVU82
+ 412              	.LVL26:
+ 413              	.L14:
+ 414              		.loc 1 210 1 is_stmt 0 view .LVU83
+ 415 00a2 1DB0     		add	sp, sp, #116
+ 416              		@ sp needed
+ 417              	.LVL27:
+ 418              	.LVL28:
+ 419              		.loc 1 210 1 view .LVU84
+ 420 00a4 C0BC     		pop	{r6, r7}
+ 421 00a6 B946     		mov	r9, r7
+ 422 00a8 B046     		mov	r8, r6
+ 423 00aa F0BD     		pop	{r4, r5, r6, r7, pc}
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 13
+
+
+ 424              	.LVL29:
+ 425              	.L16:
+ 106:Core/Src/fsm.c ****             if (listening_first_entry) {
+ 426              		.loc 1 106 13 is_stmt 1 view .LVU85
+ 106:Core/Src/fsm.c ****             if (listening_first_entry) {
+ 427              		.loc 1 106 17 is_stmt 0 view .LVU86
+ 428 00ac 694B     		ldr	r3, .L41+16
+ 429 00ae 1B78     		ldrb	r3, [r3]
+ 106:Core/Src/fsm.c ****             if (listening_first_entry) {
+ 430              		.loc 1 106 16 view .LVU87
+ 431 00b0 002B     		cmp	r3, #0
+ 432 00b2 1ED1     		bne	.L40
+ 433              	.L22:
+ 112:Core/Src/fsm.c ****             HAL_GPIO_WritePin(LD4_GPIO_Port, LD4_Pin, GPIO_PIN_SET);
+ 434              		.loc 1 112 13 is_stmt 1 view .LVU88
+ 435 00b4 A020     		movs	r0, #160
+ 436 00b6 0122     		movs	r2, #1
+ 437 00b8 2021     		movs	r1, #32
+ 438 00ba C005     		lsls	r0, r0, #23
+ 439 00bc FFF7FEFF 		bl	HAL_GPIO_WritePin
+ 440              	.LVL30:
+ 115:Core/Src/fsm.c ****             if (current_time - last_action_time >= 50) {
+ 441              		.loc 1 115 13 view .LVU89
+ 115:Core/Src/fsm.c ****             if (current_time - last_action_time >= 50) {
+ 442              		.loc 1 115 30 is_stmt 0 view .LVU90
+ 443 00c0 634B     		ldr	r3, .L41+12
+ 444 00c2 1B68     		ldr	r3, [r3]
+ 445 00c4 EB1A     		subs	r3, r5, r3
+ 115:Core/Src/fsm.c ****             if (current_time - last_action_time >= 50) {
+ 446              		.loc 1 115 16 view .LVU91
+ 447 00c6 312B     		cmp	r3, #49
+ 448 00c8 6ED8     		bhi	.L33
+ 449              	.LVL31:
+ 450              	.L24:
+ 181:Core/Src/fsm.c ****             if (button_pressed_event) {
+ 451              		.loc 1 181 13 is_stmt 1 view .LVU92
+ 181:Core/Src/fsm.c ****             if (button_pressed_event) {
+ 452              		.loc 1 181 16 is_stmt 0 view .LVU93
+ 453 00ca 002E     		cmp	r6, #0
+ 454 00cc E9D0     		beq	.L14
+ 182:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)"Esco da Listening: Fermo ADC...\r\n", 32, 100
+ 455              		.loc 1 182 17 is_stmt 1 view .LVU94
+ 456 00ce 6249     		ldr	r1, .L41+20
+ 457 00d0 6248     		ldr	r0, .L41+24
+ 458 00d2 6423     		movs	r3, #100
+ 459 00d4 2022     		movs	r2, #32
+ 460 00d6 FFF7FEFF 		bl	HAL_UART_Transmit
+ 461              	.LVL32:
+ 183:Core/Src/fsm.c ****                 HAL_ADC_Stop_DMA(&hadc1);
+ 462              		.loc 1 183 17 view .LVU95
+ 463 00da 6148     		ldr	r0, .L41+28
+ 464 00dc FFF7FEFF 		bl	HAL_ADC_Stop_DMA
+ 465              	.LVL33:
+ 184:Core/Src/fsm.c ****                 listening_first_entry = 1;
+ 466              		.loc 1 184 17 view .LVU96
+ 184:Core/Src/fsm.c ****                 listening_first_entry = 1;
+ 467              		.loc 1 184 39 is_stmt 0 view .LVU97
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 14
+
+
+ 468 00e0 5C4B     		ldr	r3, .L41+16
+ 469 00e2 0122     		movs	r2, #1
+ 470 00e4 1A70     		strb	r2, [r3]
+ 185:Core/Src/fsm.c ****                 currentState = STATE_PAUSE;
+ 471              		.loc 1 185 17 is_stmt 1 view .LVU98
+ 185:Core/Src/fsm.c ****                 currentState = STATE_PAUSE;
+ 472              		.loc 1 185 30 is_stmt 0 view .LVU99
+ 473 00e6 594B     		ldr	r3, .L41+8
+ 474 00e8 0232     		adds	r2, r2, #2
+ 475 00ea 1A70     		strb	r2, [r3]
+ 186:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer per il nuovo stato
+ 476              		.loc 1 186 17 is_stmt 1 view .LVU100
+ 186:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer per il nuovo stato
+ 477              		.loc 1 186 34 is_stmt 0 view .LVU101
+ 478 00ec 584B     		ldr	r3, .L41+12
+ 479 00ee 1D60     		str	r5, [r3]
+ 480 00f0 D7E7     		b	.L14
+ 481              	.LVL34:
+ 482              	.L40:
+ 107:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)"Entro in Listening: Avvio ADC...\r\n", 32, 10
+ 483              		.loc 1 107 17 is_stmt 1 view .LVU102
+ 484 00f2 5C49     		ldr	r1, .L41+32
+ 485 00f4 5948     		ldr	r0, .L41+24
+ 486 00f6 6423     		movs	r3, #100
+ 487 00f8 2022     		movs	r2, #32
+ 488 00fa FFF7FEFF 		bl	HAL_UART_Transmit
+ 489              	.LVL35:
+ 108:Core/Src/fsm.c ****                 HAL_ADC_Start_DMA(&hadc1, (uint32_t*)adc_dma_buffer, ADC_BUFFER_SIZE);
+ 490              		.loc 1 108 17 view .LVU103
+ 491 00fe 5A49     		ldr	r1, .L41+36
+ 492 0100 5748     		ldr	r0, .L41+28
+ 493 0102 0A22     		movs	r2, #10
+ 494 0104 FFF7FEFF 		bl	HAL_ADC_Start_DMA
+ 495              	.LVL36:
+ 109:Core/Src/fsm.c ****                 listening_first_entry = 0;
+ 496              		.loc 1 109 17 view .LVU104
+ 109:Core/Src/fsm.c ****                 listening_first_entry = 0;
+ 497              		.loc 1 109 39 is_stmt 0 view .LVU105
+ 498 0108 524B     		ldr	r3, .L41+16
+ 499 010a 0022     		movs	r2, #0
+ 500 010c 1A70     		strb	r2, [r3]
+ 501 010e D1E7     		b	.L22
+ 502              	.LVL37:
+ 503              	.L25:
+ 504              	.LBB2:
+ 505              	.LBB3:
+ 120:Core/Src/fsm.c ****                     adc_sum += adc_dma_buffer[i];
+ 506              		.loc 1 120 21 is_stmt 1 view .LVU106
+ 120:Core/Src/fsm.c ****                     adc_sum += adc_dma_buffer[i];
+ 507              		.loc 1 120 46 is_stmt 0 view .LVU107
+ 508 0110 554A     		ldr	r2, .L41+36
+ 509 0112 5900     		lsls	r1, r3, #1
+ 510 0114 8A5A     		ldrh	r2, [r1, r2]
+ 120:Core/Src/fsm.c ****                     adc_sum += adc_dma_buffer[i];
+ 511              		.loc 1 120 29 view .LVU108
+ 512 0116 1018     		adds	r0, r2, r0
+ 513              	.LVL38:
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 15
+
+
+ 119:Core/Src/fsm.c ****                 for (int i = 0; i < ADC_BUFFER_SIZE; i++) {
+ 514              		.loc 1 119 55 is_stmt 1 discriminator 3 view .LVU109
+ 515 0118 0133     		adds	r3, r3, #1
+ 516              	.LVL39:
+ 517              	.L23:
+ 119:Core/Src/fsm.c ****                 for (int i = 0; i < ADC_BUFFER_SIZE; i++) {
+ 518              		.loc 1 119 35 discriminator 1 view .LVU110
+ 519 011a 092B     		cmp	r3, #9
+ 520 011c F8DD     		ble	.L25
+ 521              	.LBE3:
+ 123:Core/Src/fsm.c ****                 hall_analog_value = adc_sum / ADC_BUFFER_SIZE;
+ 522              		.loc 1 123 17 view .LVU111
+ 123:Core/Src/fsm.c ****                 hall_analog_value = adc_sum / ADC_BUFFER_SIZE;
+ 523              		.loc 1 123 45 is_stmt 0 view .LVU112
+ 524 011e 0A21     		movs	r1, #10
+ 525 0120 FFF7FEFF 		bl	__aeabi_uidiv
+ 526              	.LVL40:
+ 123:Core/Src/fsm.c ****                 hall_analog_value = adc_sum / ADC_BUFFER_SIZE;
+ 527              		.loc 1 123 35 view .LVU113
+ 528 0124 80B2     		uxth	r0, r0
+ 529 0126 514B     		ldr	r3, .L41+40
+ 530 0128 1880     		strh	r0, [r3]
+ 127:Core/Src/fsm.c ****                 if (hall_analog_value > 3000 || hall_analog_value < 1000) {
+ 531              		.loc 1 127 17 is_stmt 1 view .LVU114
+ 127:Core/Src/fsm.c ****                 if (hall_analog_value > 3000 || hall_analog_value < 1000) {
+ 532              		.loc 1 127 46 is_stmt 0 view .LVU115
+ 533 012a 514B     		ldr	r3, .L41+44
+ 534 012c 9C46     		mov	ip, r3
+ 535 012e 6044     		add	r0, r0, ip
+ 536 0130 80B2     		uxth	r0, r0
+ 127:Core/Src/fsm.c ****                 if (hall_analog_value > 3000 || hall_analog_value < 1000) {
+ 537              		.loc 1 127 20 view .LVU116
+ 538 0132 FA23     		movs	r3, #250
+ 539 0134 DB00     		lsls	r3, r3, #3
+ 540 0136 9842     		cmp	r0, r3
+ 541 0138 39D9     		bls	.L34
+ 128:Core/Src/fsm.c ****                     software_digital_state = 1;
+ 542              		.loc 1 128 44 view .LVU117
+ 543 013a 0127     		movs	r7, #1
+ 544              	.L26:
+ 545              	.LVL41:
+ 135:Core/Src/fsm.c ****                 volatile FilterMode_t filter_to_use = currentFilter;
+ 546              		.loc 1 135 17 is_stmt 1 view .LVU118
+ 135:Core/Src/fsm.c ****                 volatile FilterMode_t filter_to_use = currentFilter;
+ 547              		.loc 1 135 39 is_stmt 0 view .LVU119
+ 548 013c 4D4B     		ldr	r3, .L41+48
+ 549 013e 1B78     		ldrb	r3, [r3]
+ 550 0140 DBB2     		uxtb	r3, r3
+ 551 0142 0B24     		movs	r4, #11
+ 552 0144 6C44     		add	r4, r4, sp
+ 553 0146 2370     		strb	r3, [r4]
+ 138:Core/Src/fsm.c ****                 sprintf(buffer, "DEBUG: Filtro Letto = %d\r\n", filter_to_use);
+ 554              		.loc 1 138 17 is_stmt 1 view .LVU120
+ 555 0148 2278     		ldrb	r2, [r4]
+ 556 014a D2B2     		uxtb	r2, r2
+ 557 014c 4A49     		ldr	r1, .L41+52
+ 558 014e 03AB     		add	r3, sp, #12
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 16
+
+
+ 559 0150 9846     		mov	r8, r3
+ 560 0152 1800     		movs	r0, r3
+ 561 0154 FFF7FEFF 		bl	sprintf
+ 562              	.LVL42:
+ 139:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 100);
+ 563              		.loc 1 139 17 view .LVU121
+ 139:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 100);
+ 564              		.loc 1 139 62 is_stmt 0 view .LVU122
+ 565 0158 4046     		mov	r0, r8
+ 566 015a FFF7FEFF 		bl	strlen
+ 567              	.LVL43:
+ 139:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 100);
+ 568              		.loc 1 139 17 discriminator 1 view .LVU123
+ 569 015e 82B2     		uxth	r2, r0
+ 570 0160 3E48     		ldr	r0, .L41+24
+ 571 0162 6423     		movs	r3, #100
+ 572 0164 4146     		mov	r1, r8
+ 573 0166 FFF7FEFF 		bl	HAL_UART_Transmit
+ 574              	.LVL44:
+ 142:Core/Src/fsm.c ****                 uint16_t final_analog_value = 0; // Valore da inviare dopo il filtro
+ 575              		.loc 1 142 17 is_stmt 1 view .LVU124
+ 143:Core/Src/fsm.c ****                 const char* filter_name = "";
+ 576              		.loc 1 143 17 view .LVU125
+ 146:Core/Src/fsm.c ****                 switch (filter_to_use) {
+ 577              		.loc 1 146 17 view .LVU126
+ 578 016a 2378     		ldrb	r3, [r4]
+ 579 016c DAB2     		uxtb	r2, r3
+ 580 016e 012B     		cmp	r3, #1
+ 581 0170 1FD0     		beq	.L27
+ 582 0172 022A     		cmp	r2, #2
+ 583 0174 3CD0     		beq	.L28
+ 584 0176 002A     		cmp	r2, #0
+ 585 0178 50D1     		bne	.L35
+ 586              	.LBB4:
+ 148:Core/Src/fsm.c ****                         final_analog_value = hall_analog_value; // Usa il valore grezzo
+ 587              		.loc 1 148 25 view .LVU127
+ 148:Core/Src/fsm.c ****                         final_analog_value = hall_analog_value; // Usa il valore grezzo
+ 588              		.loc 1 148 44 is_stmt 0 view .LVU128
+ 589 017a 3C4B     		ldr	r3, .L41+40
+ 590 017c 1B88     		ldrh	r3, [r3]
+ 591 017e 9846     		mov	r8, r3
+ 592              	.LVL45:
+ 149:Core/Src/fsm.c ****                         filter_name = "RAW";
+ 593              		.loc 1 149 25 is_stmt 1 view .LVU129
+ 150:Core/Src/fsm.c ****                         break;
+ 594              		.loc 1 150 25 view .LVU130
+ 149:Core/Src/fsm.c ****                         filter_name = "RAW";
+ 595              		.loc 1 149 37 is_stmt 0 view .LVU131
+ 596 0180 3E4A     		ldr	r2, .L41+56
+ 597              	.LVL46:
+ 598              	.L29:
+ 149:Core/Src/fsm.c ****                         filter_name = "RAW";
+ 599              		.loc 1 149 37 view .LVU132
+ 600              	.LBE4:
+ 174:Core/Src/fsm.c ****                 sprintf(buffer, "[%s] %d,%d\r\n", filter_name, final_analog_value, software_digital
+ 601              		.loc 1 174 17 is_stmt 1 view .LVU133
+ 602 0182 3F49     		ldr	r1, .L41+60
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 17
+
+
+ 603 0184 03AC     		add	r4, sp, #12
+ 604 0186 0097     		str	r7, [sp]
+ 605 0188 4346     		mov	r3, r8
+ 606 018a 2000     		movs	r0, r4
+ 607 018c FFF7FEFF 		bl	sprintf
+ 608              	.LVL47:
+ 175:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 100);
+ 609              		.loc 1 175 17 view .LVU134
+ 175:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 100);
+ 610              		.loc 1 175 62 is_stmt 0 view .LVU135
+ 611 0190 2000     		movs	r0, r4
+ 612 0192 FFF7FEFF 		bl	strlen
+ 613              	.LVL48:
+ 175:Core/Src/fsm.c ****                 HAL_UART_Transmit(&huart2, (uint8_t*)buffer, strlen(buffer), 100);
+ 614              		.loc 1 175 17 discriminator 1 view .LVU136
+ 615 0196 82B2     		uxth	r2, r0
+ 616 0198 3048     		ldr	r0, .L41+24
+ 617 019a 6423     		movs	r3, #100
+ 618 019c 2100     		movs	r1, r4
+ 619 019e FFF7FEFF 		bl	HAL_UART_Transmit
+ 620              	.LVL49:
+ 177:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer dell'invio
+ 621              		.loc 1 177 17 is_stmt 1 view .LVU137
+ 177:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer dell'invio
+ 622              		.loc 1 177 34 is_stmt 0 view .LVU138
+ 623 01a2 2B4B     		ldr	r3, .L41+12
+ 624 01a4 1D60     		str	r5, [r3]
+ 625 01a6 90E7     		b	.L24
+ 626              	.LVL50:
+ 627              	.L33:
+ 628              	.LBB5:
+ 119:Core/Src/fsm.c ****                 for (int i = 0; i < ADC_BUFFER_SIZE; i++) {
+ 629              		.loc 1 119 26 view .LVU139
+ 630 01a8 0023     		movs	r3, #0
+ 631              	.LBE5:
+ 118:Core/Src/fsm.c ****                 uint32_t adc_sum = 0;
+ 632              		.loc 1 118 26 view .LVU140
+ 633 01aa 0020     		movs	r0, #0
+ 634 01ac B5E7     		b	.L23
+ 635              	.LVL51:
+ 636              	.L34:
+ 130:Core/Src/fsm.c ****                     software_digital_state = 0;
+ 637              		.loc 1 130 44 view .LVU141
+ 638 01ae 0027     		movs	r7, #0
+ 639 01b0 C4E7     		b	.L26
+ 640              	.LVL52:
+ 641              	.L27:
+ 642              	.LBB6:
+ 154:Core/Src/fsm.c ****                         avg_sum -= avg_buffer[avg_index];
+ 643              		.loc 1 154 25 is_stmt 1 view .LVU142
+ 154:Core/Src/fsm.c ****                         avg_sum -= avg_buffer[avg_index];
+ 644              		.loc 1 154 46 is_stmt 0 view .LVU143
+ 645 01b2 344B     		ldr	r3, .L41+64
+ 646 01b4 9946     		mov	r9, r3
+ 647 01b6 1C88     		ldrh	r4, [r3]
+ 648 01b8 3349     		ldr	r1, .L41+68
+ 649 01ba 6000     		lsls	r0, r4, #1
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 18
+
+
+ 650 01bc 435A     		ldrh	r3, [r0, r1]
+ 154:Core/Src/fsm.c ****                         avg_sum -= avg_buffer[avg_index];
+ 651              		.loc 1 154 33 view .LVU144
+ 652 01be 334A     		ldr	r2, .L41+72
+ 653 01c0 9446     		mov	ip, r2
+ 654 01c2 1268     		ldr	r2, [r2]
+ 655 01c4 D21A     		subs	r2, r2, r3
+ 656 01c6 6346     		mov	r3, ip
+ 657 01c8 1A60     		str	r2, [r3]
+ 155:Core/Src/fsm.c ****                         avg_buffer[avg_index] = hall_analog_value;
+ 658              		.loc 1 155 25 is_stmt 1 view .LVU145
+ 155:Core/Src/fsm.c ****                         avg_buffer[avg_index] = hall_analog_value;
+ 659              		.loc 1 155 47 is_stmt 0 view .LVU146
+ 660 01ca 284B     		ldr	r3, .L41+40
+ 661 01cc 1B88     		ldrh	r3, [r3]
+ 662 01ce 4352     		strh	r3, [r0, r1]
+ 156:Core/Src/fsm.c ****                         avg_sum += hall_analog_value;
+ 663              		.loc 1 156 25 is_stmt 1 view .LVU147
+ 156:Core/Src/fsm.c ****                         avg_sum += hall_analog_value;
+ 664              		.loc 1 156 33 is_stmt 0 view .LVU148
+ 665 01d0 9818     		adds	r0, r3, r2
+ 666 01d2 6346     		mov	r3, ip
+ 667 01d4 1860     		str	r0, [r3]
+ 157:Core/Src/fsm.c ****                         final_analog_value = avg_sum / MOVING_AVG_SIZE;
+ 668              		.loc 1 157 25 is_stmt 1 view .LVU149
+ 157:Core/Src/fsm.c ****                         final_analog_value = avg_sum / MOVING_AVG_SIZE;
+ 669              		.loc 1 157 54 is_stmt 0 view .LVU150
+ 670 01d6 9621     		movs	r1, #150
+ 671 01d8 FFF7FEFF 		bl	__aeabi_uidiv
+ 672              	.LVL53:
+ 157:Core/Src/fsm.c ****                         final_analog_value = avg_sum / MOVING_AVG_SIZE;
+ 673              		.loc 1 157 44 view .LVU151
+ 674 01dc 83B2     		uxth	r3, r0
+ 675 01de 9846     		mov	r8, r3
+ 676              	.LVL54:
+ 158:Core/Src/fsm.c ****                         avg_index = (avg_index + 1) % MOVING_AVG_SIZE;
+ 677              		.loc 1 158 25 is_stmt 1 view .LVU152
+ 158:Core/Src/fsm.c ****                         avg_index = (avg_index + 1) % MOVING_AVG_SIZE;
+ 678              		.loc 1 158 48 is_stmt 0 view .LVU153
+ 679 01e0 601C     		adds	r0, r4, #1
+ 158:Core/Src/fsm.c ****                         avg_index = (avg_index + 1) % MOVING_AVG_SIZE;
+ 680              		.loc 1 158 53 view .LVU154
+ 681 01e2 9621     		movs	r1, #150
+ 682 01e4 FFF7FEFF 		bl	__aeabi_idivmod
+ 683              	.LVL55:
+ 158:Core/Src/fsm.c ****                         avg_index = (avg_index + 1) % MOVING_AVG_SIZE;
+ 684              		.loc 1 158 35 view .LVU155
+ 685 01e8 4B46     		mov	r3, r9
+ 686 01ea 1980     		strh	r1, [r3]
+ 159:Core/Src/fsm.c ****                         filter_name = "AVG";
+ 687              		.loc 1 159 25 is_stmt 1 view .LVU156
+ 688              	.LVL56:
+ 160:Core/Src/fsm.c ****                         break;
+ 689              		.loc 1 160 25 view .LVU157
+ 159:Core/Src/fsm.c ****                         filter_name = "AVG";
+ 690              		.loc 1 159 37 is_stmt 0 view .LVU158
+ 691 01ec 284A     		ldr	r2, .L41+76
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 19
+
+
+ 160:Core/Src/fsm.c ****                         break;
+ 692              		.loc 1 160 25 view .LVU159
+ 693 01ee C8E7     		b	.L29
+ 694              	.LVL57:
+ 695              	.L28:
+ 164:Core/Src/fsm.c ****                         int16_t noise = (rand() % 201) - 100;
+ 696              		.loc 1 164 25 is_stmt 1 view .LVU160
+ 164:Core/Src/fsm.c ****                         int16_t noise = (rand() % 201) - 100;
+ 697              		.loc 1 164 42 is_stmt 0 view .LVU161
+ 698 01f0 FFF7FEFF 		bl	rand
+ 699              	.LVL58:
+ 164:Core/Src/fsm.c ****                         int16_t noise = (rand() % 201) - 100;
+ 700              		.loc 1 164 49 discriminator 1 view .LVU162
+ 701 01f4 C921     		movs	r1, #201
+ 702 01f6 FFF7FEFF 		bl	__aeabi_idivmod
+ 703              	.LVL59:
+ 164:Core/Src/fsm.c ****                         int16_t noise = (rand() % 201) - 100;
+ 704              		.loc 1 164 56 discriminator 1 view .LVU163
+ 705 01fa 6439     		subs	r1, r1, #100
+ 706 01fc 88B2     		uxth	r0, r1
+ 164:Core/Src/fsm.c ****                         int16_t noise = (rand() % 201) - 100;
+ 707              		.loc 1 164 33 discriminator 1 view .LVU164
+ 708 01fe 09B2     		sxth	r1, r1
+ 709              	.LVL60:
+ 165:Core/Src/fsm.c ****                         if ((int32_t)hall_analog_value + noise > 4095) { final_analog_value = 4095;
+ 710              		.loc 1 165 25 is_stmt 1 view .LVU165
+ 165:Core/Src/fsm.c ****                         if ((int32_t)hall_analog_value + noise > 4095) { final_analog_value = 4095;
+ 711              		.loc 1 165 29 is_stmt 0 view .LVU166
+ 712 0200 1A4B     		ldr	r3, .L41+40
+ 713 0202 1B88     		ldrh	r3, [r3]
+ 165:Core/Src/fsm.c ****                         if ((int32_t)hall_analog_value + noise > 4095) { final_analog_value = 4095;
+ 714              		.loc 1 165 56 view .LVU167
+ 715 0204 C918     		adds	r1, r1, r3
+ 716              	.LVL61:
+ 165:Core/Src/fsm.c ****                         if ((int32_t)hall_analog_value + noise > 4095) { final_analog_value = 4095;
+ 717              		.loc 1 165 28 view .LVU168
+ 718 0206 8022     		movs	r2, #128
+ 719 0208 5201     		lsls	r2, r2, #5
+ 720 020a 9142     		cmp	r1, r2
+ 721 020c 0ADA     		bge	.L36
+ 166:Core/Src/fsm.c ****                         else if ((int32_t)hall_analog_value + noise < 0) { final_analog_value = 0; 
+ 722              		.loc 1 166 30 is_stmt 1 view .LVU169
+ 166:Core/Src/fsm.c ****                         else if ((int32_t)hall_analog_value + noise < 0) { final_analog_value = 0; 
+ 723              		.loc 1 166 33 is_stmt 0 view .LVU170
+ 724 020e 0029     		cmp	r1, #0
+ 725 0210 0CDB     		blt	.L37
+ 167:Core/Src/fsm.c ****                         else { final_analog_value = hall_analog_value + noise; }
+ 726              		.loc 1 167 32 is_stmt 1 view .LVU171
+ 167:Core/Src/fsm.c ****                         else { final_analog_value = hall_analog_value + noise; }
+ 727              		.loc 1 167 51 is_stmt 0 view .LVU172
+ 728 0212 C018     		adds	r0, r0, r3
+ 729              	.LVL62:
+ 167:Core/Src/fsm.c ****                         else { final_analog_value = hall_analog_value + noise; }
+ 730              		.loc 1 167 51 view .LVU173
+ 731 0214 83B2     		uxth	r3, r0
+ 732 0216 9846     		mov	r8, r3
+ 733              	.LVL63:
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 20
+
+
+ 168:Core/Src/fsm.c ****                         filter_name = "NOISE";
+ 734              		.loc 1 168 37 view .LVU174
+ 735 0218 1E4A     		ldr	r2, .L41+80
+ 736 021a B2E7     		b	.L29
+ 737              	.LVL64:
+ 738              	.L35:
+ 168:Core/Src/fsm.c ****                         filter_name = "NOISE";
+ 739              		.loc 1 168 37 view .LVU175
+ 740              	.LBE6:
+ 146:Core/Src/fsm.c ****                 switch (filter_to_use) {
+ 741              		.loc 1 146 17 view .LVU176
+ 742 021c 1E4A     		ldr	r2, .L41+84
+ 743 021e 0023     		movs	r3, #0
+ 744 0220 9846     		mov	r8, r3
+ 745 0222 AEE7     		b	.L29
+ 746              	.LVL65:
+ 747              	.L36:
+ 748              	.LBB7:
+ 168:Core/Src/fsm.c ****                         filter_name = "NOISE";
+ 749              		.loc 1 168 37 view .LVU177
+ 750 0224 1B4A     		ldr	r2, .L41+80
+ 165:Core/Src/fsm.c ****                         if ((int32_t)hall_analog_value + noise > 4095) { final_analog_value = 4095;
+ 751              		.loc 1 165 93 discriminator 1 view .LVU178
+ 752 0226 1D4B     		ldr	r3, .L41+88
+ 753 0228 9846     		mov	r8, r3
+ 754 022a AAE7     		b	.L29
+ 755              	.L37:
+ 168:Core/Src/fsm.c ****                         filter_name = "NOISE";
+ 756              		.loc 1 168 37 view .LVU179
+ 757 022c 194A     		ldr	r2, .L41+80
+ 166:Core/Src/fsm.c ****                         else if ((int32_t)hall_analog_value + noise < 0) { final_analog_value = 0; 
+ 758              		.loc 1 166 95 discriminator 1 view .LVU180
+ 759 022e 0023     		movs	r3, #0
+ 760 0230 9846     		mov	r8, r3
+ 761 0232 A6E7     		b	.L29
+ 762              	.LVL66:
+ 763              	.L39:
+ 166:Core/Src/fsm.c ****                         else if ((int32_t)hall_analog_value + noise < 0) { final_analog_value = 0; 
+ 764              		.loc 1 166 95 discriminator 1 view .LVU181
+ 765              	.LBE7:
+ 766              	.LBE2:
+ 197:Core/Src/fsm.c ****                 HAL_GPIO_TogglePin(LD4_GPIO_Port, LD4_Pin);
+ 767              		.loc 1 197 17 is_stmt 1 view .LVU182
+ 768 0234 A020     		movs	r0, #160
+ 769 0236 2021     		movs	r1, #32
+ 770 0238 C005     		lsls	r0, r0, #23
+ 771 023a FFF7FEFF 		bl	HAL_GPIO_TogglePin
+ 772              	.LVL67:
+ 198:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer
+ 773              		.loc 1 198 17 view .LVU183
+ 198:Core/Src/fsm.c ****                 last_action_time = current_time; // Resetta il timer
+ 774              		.loc 1 198 34 is_stmt 0 view .LVU184
+ 775 023e 044B     		ldr	r3, .L41+12
+ 776 0240 1D60     		str	r5, [r3]
+ 777 0242 1FE7     		b	.L30
+ 778              	.L42:
+ 779              		.align	2
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 21
+
+
+ 780              	.L41:
+ 781 0244 00080050 		.word	1342179328
+ 782 0248 00000000 		.word	prev_button_state
+ 783 024c 00000000 		.word	currentState
+ 784 0250 00000000 		.word	last_action_time
+ 785 0254 00000000 		.word	listening_first_entry
+ 786 0258 64000000 		.word	.LC47
+ 787 025c 00000000 		.word	huart2
+ 788 0260 00000000 		.word	hadc1
+ 789 0264 14000000 		.word	.LC33
+ 790 0268 00000000 		.word	adc_dma_buffer
+ 791 026c 00000000 		.word	hall_analog_value
+ 792 0270 18FCFFFF 		.word	-1000
+ 793 0274 00000000 		.word	currentFilter
+ 794 0278 38000000 		.word	.LC40
+ 795 027c 04000000 		.word	.LC23
+ 796 0280 54000000 		.word	.LC45
+ 797 0284 00000000 		.word	avg_index
+ 798 0288 00000000 		.word	avg_buffer
+ 799 028c 00000000 		.word	avg_sum
+ 800 0290 08000000 		.word	.LC25
+ 801 0294 0C000000 		.word	.LC27
+ 802 0298 00000000 		.word	.LC21
+ 803 029c FF0F0000 		.word	4095
+ 804              		.cfi_endproc
+ 805              	.LFE347:
+ 807              		.section	.bss.currentFilter,"aw",%nobits
+ 810              	currentFilter:
+ 811 0000 00       		.space	1
+ 812              		.section	.bss.currentState,"aw",%nobits
+ 815              	currentState:
+ 816 0000 00       		.space	1
+ 817              		.section	.data.prev_button_state,"aw"
+ 820              	prev_button_state:
+ 821 0000 01       		.byte	1
+ 822              		.section	.bss.last_action_time,"aw",%nobits
+ 823              		.align	2
+ 826              	last_action_time:
+ 827 0000 00000000 		.space	4
+ 828              		.section	.data.listening_first_entry,"aw"
+ 831              	listening_first_entry:
+ 832 0000 01       		.byte	1
+ 833              		.section	.bss.avg_index,"aw",%nobits
+ 834              		.align	1
+ 837              	avg_index:
+ 838 0000 0000     		.space	2
+ 839              		.section	.bss.avg_sum,"aw",%nobits
+ 840              		.align	2
+ 843              	avg_sum:
+ 844 0000 00000000 		.space	4
+ 845              		.section	.bss.avg_buffer,"aw",%nobits
+ 846              		.align	2
+ 849              	avg_buffer:
+ 850 0000 00000000 		.space	300
+ 850      00000000 
+ 850      00000000 
+ 850      00000000 
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 22
+
+
+ 850      00000000 
+ 851              		.text
+ 852              	.Letext0:
+ 853              		.file 2 "Core/Inc/fsm.h"
+ 854              		.file 3 "/Users/zancus92/Library/Application Support/Code/User/globalStorage/bmd.stm32-for-vscode/
+ 855              		.file 4 "/Users/zancus92/Library/Application Support/Code/User/globalStorage/bmd.stm32-for-vscode/
+ 856              		.file 5 "Drivers/CMSIS/Device/ST/STM32C0xx/Include/stm32c031xx.h"
+ 857              		.file 6 "Drivers/CMSIS/Device/ST/STM32C0xx/Include/stm32c0xx.h"
+ 858              		.file 7 "/Users/zancus92/Library/Application Support/Code/User/globalStorage/bmd.stm32-for-vscode/
+ 859              		.file 8 "Drivers/STM32C0xx_HAL_Driver/Inc/stm32c0xx_hal_def.h"
+ 860              		.file 9 "Drivers/STM32C0xx_HAL_Driver/Inc/stm32c0xx_hal_gpio.h"
+ 861              		.file 10 "Drivers/STM32C0xx_HAL_Driver/Inc/stm32c0xx_hal_dma.h"
+ 862              		.file 11 "Drivers/STM32C0xx_HAL_Driver/Inc/stm32c0xx_hal_adc.h"
+ 863              		.file 12 "Drivers/STM32C0xx_HAL_Driver/Inc/stm32c0xx_hal_uart.h"
+ 864              		.file 13 "Core/Inc/main.h"
+ 865              		.file 14 "/Users/zancus92/Library/Application Support/Code/User/globalStorage/bmd.stm32-for-vscode
+ 866              		.file 15 "/Users/zancus92/Library/Application Support/Code/User/globalStorage/bmd.stm32-for-vscode
+ 867              		.file 16 "/Users/zancus92/Library/Application Support/Code/User/globalStorage/bmd.stm32-for-vscode
+ 868              		.file 17 "Drivers/STM32C0xx_HAL_Driver/Inc/stm32c0xx_hal.h"
+ 869              		.file 18 "<built-in>"
+ARM GAS  /var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s 			page 23
+
+
+DEFINED SYMBOLS
+                            *ABS*:00000000 fsm.c
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:19     .text.reset_moving_average:00000000 $t
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:25     .text.reset_moving_average:00000000 reset_moving_average
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:57     .text.reset_moving_average:0000001c $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:849    .bss.avg_buffer:00000000 avg_buffer
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:843    .bss.avg_sum:00000000 avg_sum
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:837    .bss.avg_index:00000000 avg_index
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:64     .rodata.CLI_Process.str1.4:00000000 $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:86     .text.CLI_Process:00000000 $t
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:92     .text.CLI_Process:00000000 CLI_Process
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:207    .text.CLI_Process:0000008c $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:810    .bss.currentFilter:00000000 currentFilter
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:222    .rodata.FSM_Run.str1.4:00000000 $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:247    .text.FSM_Run:00000000 $t
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:253    .text.FSM_Run:00000000 FSM_Run
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:781    .text.FSM_Run:00000244 $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:820    .data.prev_button_state:00000000 prev_button_state
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:815    .bss.currentState:00000000 currentState
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:826    .bss.last_action_time:00000000 last_action_time
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:831    .data.listening_first_entry:00000000 listening_first_entry
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:811    .bss.currentFilter:00000000 $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:816    .bss.currentState:00000000 $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:823    .bss.last_action_time:00000000 $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:834    .bss.avg_index:00000000 $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:840    .bss.avg_sum:00000000 $d
+/var/folders/xm/4wp46h1d7lb4ngydp4wcw4qm0000gn/T//cc2dbtUS.s:846    .bss.avg_buffer:00000000 $d
+
+UNDEFINED SYMBOLS
+memset
+strcmp
+HAL_UART_Transmit
+command_ready
+rx_buffer
+huart2
+HAL_GetTick
+HAL_GPIO_ReadPin
+HAL_Delay
+HAL_GPIO_WritePin
+srand
+HAL_ADC_Stop_DMA
+HAL_ADC_Start_DMA
+__aeabi_uidiv
+sprintf
+strlen
+__aeabi_idivmod
+rand
+HAL_GPIO_TogglePin
+hadc1
+adc_dma_buffer
+hall_analog_value
